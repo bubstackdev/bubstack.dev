@@ -12,3 +12,4 @@
 *.mobileprovision
 *.provisionprofile
 Config/Local.xcconfig
+.worktrees/
