@@ -13,7 +13,7 @@ source = Path(sys.argv[1] if len(sys.argv) > 1 else '../../face-hugger/docs/priv
 lines = source.read_text(encoding='utf-8').split('\n')
 
 for number, line in enumerate(lines, start=1):
-    marker = re.match(r'[-*] |[0-9]+\. |#{3,}', line.lstrip())
+    marker = re.match(r'(?:[-*]|[0-9]+\.)[ \t]|#{3,}', line.lstrip())
     unsupported = marker[0] if marker else None
     if not unsupported and '`' in line:
         unsupported = '`'

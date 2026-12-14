@@ -66,17 +66,22 @@ class BuildPrivacyTests(unittest.TestCase):
         previous_output = self.output.read_bytes()
         examples = (
             ('- item', '- '),
-            ('  * item', '* '),
+            ('* item', '* '),
+            ('  -\titem', '-\t'),
             ('12. item', '12. '),
+            ('  1.\titem', '1.\t'),
             ('### Subheading', '###'),
+            ('  #### Subheading', '####'),
             ('A `code` span', '`'),
+            ('```', '`'),
         )
         for line, marker in examples:
             with self.subTest(line=line):
+                self.output.write_bytes(previous_output)
                 result = self.build(f'# Policy\n\nValid text.\n{line}\n')
 
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn(f'{self.source}:4: unsupported Markdown syntax {marker!r}', result.stderr)
+                self.assertEqual(result.stderr, f'{self.source}:4: unsupported Markdown syntax {marker!r}\n')
                 self.assertEqual(self.output.read_bytes(), previous_output)
 
     def test_rejects_backticks_in_headings_before_creating_output(self):
