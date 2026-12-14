@@ -60,6 +60,22 @@ class BuildPrivacyTests(unittest.TestCase):
         self.assertIn('<p><em>See <a href="/help/a*b">help</a></em> and '
                       '<strong><a href="/help/a**b">details</a></strong>.</p>', html)
 
+    def test_escapes_link_destinations_once(self):
+        result = self.build(
+            '# Policy\n\n'
+            'See [query](https://a.com/?a=1&b=2).\n\n'
+            'See [quoted](https://a.com/?q="x").\n\n'
+            'See [both](https://a.com/?a=1&b="2"&c=3).\n'
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = self.output.read_text(encoding='utf-8')
+        self.assertIn('<a href="https://a.com/?a=1&amp;b=2">query</a>', html)
+        self.assertIn('<a href="https://a.com/?q=&quot;x&quot;">quoted</a>', html)
+        self.assertIn('<a href="https://a.com/?a=1&amp;b=&quot;2&quot;&amp;c=3">both</a>', html)
+        self.assertNotIn('&amp;amp;', html)
+        self.assertNotIn('&amp;quot;', html)
+
     def test_preserves_quote_escaping_in_page_title_and_heading(self):
         result = self.build('# *Hugger\'s* _"policy"_\n\nBody text.\n')
 
