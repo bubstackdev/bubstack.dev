@@ -47,6 +47,19 @@ class BuildPrivacyTests(unittest.TestCase):
         self.assertIn('<a href="https://example.test/help_page?topic=_privacy_&amp;mode=&quot;full&quot;">'
                       '<em>help</em> <em>page</em> &amp; <strong>details</strong> &lt;here&gt;</a>', html)
 
+    def test_preserves_link_destinations_inside_emphasis(self):
+        result = self.build(
+            '# _Read [policy](/help/_privacy_)_\n\n'
+            '*See [help](/help/a*b)* and **[details](/help/a**b)**.\n'
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = self.output.read_text(encoding='utf-8')
+        self.assertIn('<title>Read policy · Bubstack</title>', html)
+        self.assertIn('<h1><em>Read <a href="/help/_privacy_">policy</a></em></h1>', html)
+        self.assertIn('<p><em>See <a href="/help/a*b">help</a></em> and '
+                      '<strong><a href="/help/a**b">details</a></strong>.</p>', html)
+
     def test_rejects_unsupported_markdown_and_preserves_output(self):
         previous_output = b'<p>Existing privacy page</p>\n'
         examples = (

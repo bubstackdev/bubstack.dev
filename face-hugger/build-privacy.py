@@ -21,11 +21,16 @@ for number, line in enumerate(lines, start=1):
         sys.exit(f'{source}:{number}: unsupported Markdown syntax {unsupported!r}')
 
 
+link_label = r'[^\]]+'
+link_destination = r'[^)]+'
+link = rf'\[{link_label}\]\({link_destination}\)'
+# Match links as a unit so their contents cannot close an enclosing span.
+span_content = rf'(?:{link}|(?!{link}).)+?'
 inline_pattern = re.compile(
-    r'\[(?P<label>[^\]]+)\]\((?P<destination>[^)]+)\)'
-    r'|\*\*(?P<strong>.+?)\*\*'
-    r'|(?<!\*)\*(?![\s*])(?P<asterisk>.+?)(?<![\s*])\*(?!\*)'
-    r'|(?<!\w)_(?![\s_])(?P<underscore>.+?)(?<![\s_])_(?!\w)'
+    rf'\[(?P<label>{link_label})\]\((?P<destination>{link_destination})\)'
+    rf'|\*\*(?P<strong>{span_content})\*\*'
+    rf'|(?<!\*)\*(?![\s*])(?P<asterisk>{span_content})(?<![\s*])\*(?!\*)'
+    rf'|(?<!\w)_(?![\s_])(?P<underscore>{span_content})(?<![\s_])_(?!\w)'
 )
 
 
