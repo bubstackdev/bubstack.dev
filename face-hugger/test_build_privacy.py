@@ -61,7 +61,9 @@ class BuildPrivacyTests(unittest.TestCase):
                       '<strong><a href="/help/a**b">details</a></strong>.</p>', html)
 
     def test_rejects_unsupported_markdown_and_preserves_output(self):
-        previous_output = b'<p>Existing privacy page</p>\n'
+        result = self.build('# Policy\n\nExisting privacy page.\n')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        previous_output = self.output.read_bytes()
         examples = (
             ('- item', '- '),
             ('  * item', '* '),
@@ -71,12 +73,18 @@ class BuildPrivacyTests(unittest.TestCase):
         )
         for line, marker in examples:
             with self.subTest(line=line):
-                self.output.write_bytes(previous_output)
                 result = self.build(f'# Policy\n\nValid text.\n{line}\n')
 
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(f'{self.source}:4: unsupported Markdown syntax {marker!r}', result.stderr)
                 self.assertEqual(self.output.read_bytes(), previous_output)
+
+    def test_rejects_backticks_in_headings_before_creating_output(self):
+        result = self.build('# Policy\n\n## Data in `files`\n- Later error\n')
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, f"{self.source}:3: unsupported Markdown syntax '`'\n")
+        self.assertFalse(self.output.exists())
 
 
 if __name__ == '__main__':
