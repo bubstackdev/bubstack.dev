@@ -1,0 +1,70 @@
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+class BuildPrivacyTests(unittest.TestCase):
+    def setUp(self):
+        builder = Path(__file__).with_name('build-privacy.py').resolve()
+        scratch = TemporaryDirectory(dir=builder.parent)
+        self.addCleanup(scratch.cleanup)
+        self.directory = Path(scratch.name)
+        self.builder = self.directory / builder.name
+        shutil.copyfile(builder, self.builder)
+        self.source = self.directory / 'privacy.md'
+        self.output = self.directory / 'privacy.html'
+
+    def build(self, markdown):
+        self.source.write_text(markdown, encoding='utf-8')
+        return subprocess.run(
+            [sys.executable, str(self.builder), str(self.source)],
+            cwd=self.directory,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_renders_inline_markdown(self):
+        result = self.build(
+            '# *Face* _Hugger_ **privacy** & <notes>\n\n'
+            '## _Local_ *data* and **support**\n\n'
+            '*One* and _two_ use **strong & <safe>** text.\n'
+            'The name file_name_here stays literal.\n\n'
+            'See [*help* _page_ & **details** <here>](https://example.test/'
+            'help_page?topic=_privacy_&mode="full").\n'
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = self.output.read_text(encoding='utf-8')
+        self.assertIn('<title>Face Hugger privacy &amp; &lt;notes&gt; · Bubstack</title>', html)
+        self.assertIn('<h1><em>Face</em> <em>Hugger</em> <strong>privacy</strong> '
+                      '&amp; &lt;notes&gt;</h1>', html)
+        self.assertIn('<h2><em>Local</em> <em>data</em> and <strong>support</strong></h2>', html)
+        self.assertIn('<p><em>One</em> and <em>two</em> use <strong>strong &amp; '
+                      '&lt;safe&gt;</strong> text. The name file_name_here stays literal.</p>', html)
+        self.assertIn('<a href="https://example.test/help_page?topic=_privacy_&amp;mode=&quot;full&quot;">'
+                      '<em>help</em> <em>page</em> &amp; <strong>details</strong> &lt;here&gt;</a>', html)
+
+    def test_rejects_unsupported_markdown_and_preserves_output(self):
+        previous_output = b'<p>Existing privacy page</p>\n'
+        examples = (
+            ('- item', '- '),
+            ('  * item', '* '),
+            ('12. item', '12. '),
+            ('### Subheading', '###'),
+            ('A `code` span', '`'),
+        )
+        for line, marker in examples:
+            with self.subTest(line=line):
+                self.output.write_bytes(previous_output)
+                result = self.build(f'# Policy\n\nValid text.\n{line}\n')
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f'{self.source}:4: unsupported Markdown syntax {marker!r}', result.stderr)
+                self.assertEqual(self.output.read_bytes(), previous_output)
+
+
+if __name__ == '__main__':
+    unittest.main()
