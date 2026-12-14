@@ -60,6 +60,14 @@ class BuildPrivacyTests(unittest.TestCase):
         self.assertIn('<p><em>See <a href="/help/a*b">help</a></em> and '
                       '<strong><a href="/help/a**b">details</a></strong>.</p>', html)
 
+    def test_preserves_quote_escaping_in_page_title_and_heading(self):
+        result = self.build('# *Hugger\'s* _"policy"_\n\nBody text.\n')
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = self.output.read_text(encoding='utf-8')
+        self.assertIn('<title>Hugger&#x27;s &quot;policy&quot; · Bubstack</title>', html)
+        self.assertIn('<h1><em>Hugger&#x27;s</em> <em>&quot;policy&quot;</em></h1>', html)
+
     def test_rejects_unsupported_markdown_and_preserves_output(self):
         result = self.build('# Policy\n\nExisting privacy page.\n')
         self.assertEqual(result.returncode, 0, result.stderr)

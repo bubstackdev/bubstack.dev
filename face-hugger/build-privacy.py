@@ -34,20 +34,20 @@ inline_pattern = re.compile(
 )
 
 
-def inline(text, *, plain=False):
+def inline(text, *, plain=False, quote=False):
     parts = []
     start = 0
     for match in inline_pattern.finditer(text):
-        parts.append(escape(text[start:match.start()], quote=plain))
+        parts.append(escape(text[start:match.start()], quote=quote))
         if match['label'] is not None:
-            label = inline(match['label'], plain=plain)
+            label = inline(match['label'], plain=plain, quote=quote)
             parts.append(label if plain else f'<a href="{escape(match["destination"])}">{label}</a>')
         else:
-            content = inline(match[match.lastgroup], plain=plain)
+            content = inline(match[match.lastgroup], plain=plain, quote=quote)
             tag = 'strong' if match['strong'] is not None else 'em'
             parts.append(content if plain else f'<{tag}>{content}</{tag}>')
         start = match.end()
-    parts.append(escape(text[start:], quote=plain))
+    parts.append(escape(text[start:], quote=quote))
     return ''.join(parts)
 
 
@@ -78,7 +78,7 @@ html = f'''<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{inline(title, plain=True)} · Bubstack</title>
+  <title>{inline(title, plain=True, quote=True)} · Bubstack</title>
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="../assets/face-hugger.png">
   <link rel="stylesheet" href="../styles.css">
@@ -90,7 +90,7 @@ html = f'''<!doctype html>
     <nav class="nav" aria-label="Face Hugger"><a href="./">Help</a><a href="privacy.html" aria-current="page">Privacy</a></nav>
   </header>
   <main id="main" class="shell doc">
-    <h1>{inline(title)}</h1>
+    <h1>{inline(title, quote=True)}</h1>
     <section>{"".join(body)}</section>
   </main>
   <footer class="shell footer">
