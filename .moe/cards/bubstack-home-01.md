@@ -1,7 +1,8 @@
 ---
 id: bubstack-home-01
 user: Someone who has one of Zak's apps, or is thinking about one
-status: proposed
+status: confirmed
+confirmed: 2026-12-15
 check: site
 ---
 
