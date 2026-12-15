@@ -1,7 +1,8 @@
 ---
 id: bubstack-app-pages-01
 user: Someone with a question about one of Zak's apps
-status: proposed
+status: confirmed
+confirmed: 2026-12-15
 check: site
 ---
 
